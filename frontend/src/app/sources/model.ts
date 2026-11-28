@@ -291,15 +291,8 @@ export function quickPanelPosition(
   return { left, top };
 }
 
-/** Sync feedback in the original's words; a result with errors or a bad state counts as failed. */
-export function syncFeedback(result: { state?: string; errors?: { code?: string }[] } | null, error?: { code?: string; message: string } | null): { ok: boolean; message: string } {
-  if (error) return { ok: false, message: error.message };
-  const failedStates = ["FAILED", "DEGRADED", "PARTIAL", "PARTIAL_SUCCESS", "AUTH_REQUIRED", "MAPPING_REQUIRED"];
-  const code = result?.errors?.[0]?.code ?? (result?.state ?? "").toUpperCase();
-  if (!result || (!(result.errors?.length) && !failedStates.includes((result.state ?? "").toUpperCase()))) {
-    return { ok: true, message: "Sync completed successfully." };
-  }
-  const messages: Record<string, string> = {
+/** Why a sync result or a source's diagnostics row needs attention, keyed by upper-case code. */
+const SYNC_MESSAGES: Record<string, string> = {
     AUTH_REQUIRED: "Sign in again to sync this source.",
     PROVIDER_COURSE_MAPPING_REQUIRED: "Link the discovered courses before syncing.",
     MAPPING_REQUIRED: "Link a course to start syncing.",
@@ -311,8 +304,34 @@ export function syncFeedback(result: { state?: string; errors?: { code?: string 
     SCHEDULE_CONFLICT: "Another page has a homework schedule with different dates. Deadlines follow the course's schedule page only.",
     DISCOVERY_LIMIT_REACHED: "The website has more pages than its discovery limit; raise the limit in the website's settings.",
     PERMISSION_DENIED: "The source refused access to some pages.",
-  };
-  return { ok: false, message: messages[code.toUpperCase()] ?? "Some items could not be synced. Existing data was kept." };
+    UNIDENTIFIED_ROWS: "No assignment on a linked Gradescope course page could be read. Existing data was kept.",
+};
+
+/** A notice (optional diagnostics row) explains something without making the source unhealthy. */
+const NOTICE_MESSAGES: Record<string, string> = {
+  PROVIDER_TASK_MAPPING_REQUIRED: "Some assignments look like existing tasks: confirm which match below.",
+  UNIDENTIFIED_ROWS: "Some Gradescope assignments have no link (usually closed ones without a submission) and are skipped.",
+};
+
+/** The text for one diagnostics row on a source card. */
+export function diagnosticMessage(row: { code: string; optional?: boolean }): string {
+  const code = row.code.toUpperCase();
+  return (row.optional ? NOTICE_MESSAGES[code] : undefined) ?? SYNC_MESSAGES[code] ?? `Could not be read (${row.code}).`;
+}
+
+/** Sync feedback in the original's words; a result with errors or a bad state counts as failed, notices don't. */
+export function syncFeedback(
+  result: { state?: string; errors?: { code?: string }[]; notices?: { code?: string }[] } | null,
+  error?: { code?: string; message: string } | null,
+): { ok: boolean; message: string } {
+  if (error) return { ok: false, message: error.message };
+  const failedStates = ["FAILED", "DEGRADED", "PARTIAL", "PARTIAL_SUCCESS", "AUTH_REQUIRED", "MAPPING_REQUIRED"];
+  const code = result?.errors?.[0]?.code ?? (result?.state ?? "").toUpperCase();
+  if (!result || (!(result.errors?.length) && !failedStates.includes((result.state ?? "").toUpperCase()))) {
+    const toConfirm = result?.notices?.some((row) => row.code === "PROVIDER_TASK_MAPPING_REQUIRED");
+    return { ok: true, message: toConfirm ? "Synced. Some assignments look like existing tasks: confirm which match below." : "Sync completed successfully." };
+  }
+  return { ok: false, message: SYNC_MESSAGES[code.toUpperCase()] ?? "Some items could not be synced. Existing data was kept." };
 }
 
 // --- Course websites ---

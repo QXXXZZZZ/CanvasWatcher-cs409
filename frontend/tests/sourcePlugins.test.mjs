@@ -143,6 +143,13 @@ test("Gradescope: add form defaults, discover → map → sync, task mappings, P
   assert.match(queries, /`\/api\/sources\/\$\{id\}\/task-mappings`/);
   assert.match(providers, /task_id: choice === "separate" \? null : Number\(choice\)/);
   assert.equal(model.syncFeedback({ state: "READY", errors: [{ code: "PROVIDER_TASK_MAPPING_REQUIRED" }] }).ok, false);
+  // Notices leave a sync successful; one that needs a choice says so.
+  assert.deepEqual(model.syncFeedback({ state: "READY", errors: [], notices: [{ code: "unidentified_rows" }] }), { ok: true, message: "Sync completed successfully." });
+  assert.match(model.syncFeedback({ state: "READY", errors: [], notices: [{ code: "PROVIDER_TASK_MAPPING_REQUIRED" }] }).message, /confirm which match/);
+  assert.match(model.diagnosticMessage({ code: "unidentified_rows", optional: true }), /no link/);
+  assert.match(model.diagnosticMessage({ code: "unidentified_rows" }), /could be read/);
+  assert.match(model.diagnosticMessage({ code: "something_new" }), /something_new/);
+  assert.match(section, /<SourceHealthNote source=\{source\} \/>/);
   assert.match(model.syncFeedback({ state: "READY", errors: [{ code: "storage_quota_exceeded" }] }).message, /storage is full/);
 });
 

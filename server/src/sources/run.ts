@@ -11,6 +11,8 @@ import { MAPPING_REQUIRED, MAPPING_SUMMARY, sourceAdapter, type SourceSyncResult
 
 /** Most scheduled source syncs at once. */
 const SCHEDULED_CONCURRENCY = 2;
+/** Shown on a healthy Gradescope card while some assignments wait for the student to pick their task. */
+const TASK_MAPPING_SUMMARY = "Confirm which assignments match your tasks.";
 
 export class SourceSyncs {
   private readonly running = new Set<string>();
@@ -66,8 +68,15 @@ export class SourceSyncs {
         ...(health === "HEALTHY" || health === "DEGRADED" ? { lastSuccessAt: now } : {}),
         lastError: failed ? `${result.errors.length} resource(s) could not be read.` : null,
         health,
-        healthSummary: HEALTH_SUMMARIES[health],
-        diagnostics: result.errors.slice(0, 50).map((row) => ({ ...row, course: null, optional: false })) as Prisma.InputJsonValue,
+        healthSummary:
+          health === "HEALTHY" && result.notices?.some((row) => row.code === "PROVIDER_TASK_MAPPING_REQUIRED")
+            ? TASK_MAPPING_SUMMARY
+            : HEALTH_SUMMARIES[health],
+        // Notices are listed after the failures and marked optional: they never make a source unhealthy.
+        diagnostics: [
+          ...result.errors.map((row) => ({ ...row, course: null, optional: false })),
+          ...(result.notices ?? []).map((row) => ({ ...row, course: null, optional: true })),
+        ].slice(0, 50) as Prisma.InputJsonValue,
       },
     });
   }

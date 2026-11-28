@@ -5679,3 +5679,7 @@ body:has(.tabbar) .toast-region {
   white-space: pre;
   user-select: all;
 }
+
+/* Why a source card is degraded, or what it needs from the student. */
+.source-health-note p { margin: 0 0 4px; }
+.source-health-note ul { margin: 0; padding-left: 18px; }

@@ -30,6 +30,11 @@ export interface SourceSyncResult {
   changes: number;
   /** Each failed resource, shown as diagnostics: { resource, code, http_status }. */
   errors: { resource: string; code: string; http_status: number | null }[];
+  /**
+   * Shown with the diagnostics but not a failure: the source stays HEALTHY. For example assignments
+   * waiting for the student to confirm their task, or rows Gradescope shows without any link.
+   */
+  notices?: { resource: string; code: string; http_status: number | null }[];
 }
 
 export interface SessionVerification {

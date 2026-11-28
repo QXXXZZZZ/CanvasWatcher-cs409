@@ -140,6 +140,7 @@ export async function syncProvider(source: SourceConnection, context: SourceCont
   if (maps.length === 0) return { state: MAPPING_REQUIRED, items_seen: 0, changes: 0, errors: [] };
   const web = new ProviderWeb("gradescope", source.baseUrl, Object.fromEntries(cookies), services.sourceTransport);
   const errors: SourceSyncResult["errors"] = [];
+  const notices: NonNullable<SourceSyncResult["notices"]> = [];
   let seen = 0;
   let changes = 0;
   const now = new Date();
@@ -160,8 +161,12 @@ export async function syncProvider(source: SourceConnection, context: SourceCont
         errors.push({ resource: `course ${map.courseCode}`, code: error instanceof ProviderError ? error.code : "internal_error", http_status: null });
         continue;
       }
-      // Rows without a stable id are counted, never invented.
-      for (const code of Object.keys(fetched.errors)) errors.push({ resource: `course ${map.courseCode}`, code, http_status: null });
+      // Rows without a stable id are counted, never invented. Gradescope shows closed assignments that were
+      // never submitted as plain text, so a few such rows are normal; only a page where nothing could be
+      // identified (likely changed markup) counts as a failure.
+      for (const code of Object.keys(fetched.errors)) {
+        (fetched.items.length > 0 ? notices : errors).push({ resource: `course ${map.courseCode}`, code, http_status: null });
+      }
       const known = new Map(rows.map((row) => [row.providerAssignmentId, row]));
       const tasks = await courseTasks(db, userId, map.courseId);
       const baseline = rows.length === 0;
@@ -248,7 +253,8 @@ export async function syncProvider(source: SourceConnection, context: SourceCont
         { timeout: 30_000 },
       );
       seen += fetched.items.length;
-      if (mappingRequired) errors.push({ resource: `course ${map.courseCode}`, code: "PROVIDER_TASK_MAPPING_REQUIRED", http_status: null });
+      // Waiting for the student's choice is not a failure; the card lists these assignments to confirm.
+      if (mappingRequired) notices.push({ resource: `course ${map.courseCode}`, code: "PROVIDER_TASK_MAPPING_REQUIRED", http_status: null });
     }
     await resolveNotice(db, userId, sessionKey(source.id));
   } catch (error) {
@@ -260,7 +266,7 @@ export async function syncProvider(source: SourceConnection, context: SourceCont
   } finally {
     web.close();
   }
-  return { state: "READY", items_seen: seen, changes, errors };
+  return { state: "READY", items_seen: seen, changes, errors, notices };
 }
 
 /** What Changes compares between syncs: deadlines, submission and score (grade releases count as grades). */

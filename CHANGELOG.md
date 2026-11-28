@@ -1,5 +1,15 @@
 # Changelog / 更新记录
 
+## v0.8.3 — Gradescope no longer stuck on Degraded / Gradescope 不再一直显示 Degraded
+
+### English
+
+- Gradescope: closed assignments shown without a link (usually ones never submitted) and assignments waiting for you to confirm their task no longer mark the source Degraded. They are listed on the card as notes; the card reads Degraded only when a course page could not be read at all. Every source card now says why it is Degraded or failing.
+
+### 中文
+
+- Gradescope：没有链接的已截止作业（通常是没交过的）和等你确认对应任务的作业不再让来源显示 Degraded，而是作为提示列在卡片上；只有某门课的页面完全读不出来时才显示 Degraded。所有来源卡片现在都会写明 Degraded 或失败的原因。
+
 ## v0.8.2 — course websites stop re-downloading every file / 课程网站不再每次重下所有文件
 
 ### English

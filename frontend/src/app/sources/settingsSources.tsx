@@ -8,7 +8,7 @@ import { SyncIcon } from "../icons";
 import { Alert, Badge, Dialog, EmptyState, Field, QueryError, SkeletonList, Spinner } from "../ui";
 import { AuthBrokerPanel, BrowserSignIn } from "./broker";
 import { CanvasEditDialog, CanvasSourceCard } from "./canvasCard";
-import { SOURCE_TYPE_LABELS, sourceState, sourceTone, stateLabel, syncFeedback, TONE_BADGE, type SourceConnection, type SourceType } from "./model";
+import { diagnosticMessage, SOURCE_TYPE_LABELS, sourceState, sourceTone, stateLabel, syncFeedback, TONE_BADGE, type SourceConnection, type SourceType } from "./model";
 import "./plugins";
 import { useCanvasStatus, useCreateCanvasSource, useCredentialStorage, useDeleteSource, useSources, useSourcesLocked, useSyncSource } from "./queries";
 import { COMING_SOON, SOURCE_TYPES, sourceUi } from "./registry";
@@ -123,11 +123,33 @@ function ConnectionCard({ source }: { source: SourceConnection }) {
               ? "Course-linked source"
               : "Account-level source")}
       </p>
+      <SourceHealthNote source={source} />
       {provider && source.supported ? <BrowserSignIn provider={source.source_type} credentialId={source.id} /> : null}
       {ui?.CardExtras ? <ui.CardExtras source={source} /> : null}
       {!source.supported ? <p className="inline-note">{COMING_SOON}.</p> : null}
       {source.supported ? <ConnectionActions source={source} /> : null}
     </article>
+  );
+}
+
+/** Why a source is not healthy, and notices that need the student, from the last sync's diagnostics. */
+function SourceHealthNote({ source }: { source: SourceConnection }) {
+  const rows = source.health_diagnostics ?? [];
+  const failing = source.health === "DEGRADED" || source.health === "ERROR";
+  const shown = rows.filter((row) => (failing ? true : row.optional));
+  if (!failing && shown.length === 0) return null;
+  const lines = [...new Set(shown.map((row) => diagnosticMessage(row)))];
+  return (
+    <div className={failing ? "form-error source-health-note" : "inline-note source-health-note"} role={failing ? "alert" : "status"}>
+      {failing && source.health_summary ? <p>{source.health_summary}</p> : null}
+      {lines.length ? (
+        <ul>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 

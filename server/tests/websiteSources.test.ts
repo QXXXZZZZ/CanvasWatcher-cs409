@@ -480,7 +480,12 @@ describe("gradescope", () => {
     expect(twice.body.code).toBe("PROVIDER_COURSE_ALREADY_MAPPED");
 
     const first = (await ada.send("post", `/api/sources/${id}/sync`)).body;
-    expect(first.errors).toEqual(expect.arrayContaining([expect.objectContaining({ code: "PROVIDER_TASK_MAPPING_REQUIRED" })]));
+    // Waiting for a choice and a row without a link are notices, not failures: the source stays healthy.
+    expect(first.errors).toEqual([]);
+    expect(first.notices).toEqual(expect.arrayContaining([expect.objectContaining({ code: "PROVIDER_TASK_MAPPING_REQUIRED" }), expect.objectContaining({ code: "unidentified_rows" })]));
+    const listed = (await ada.send("get", "/api/sources")).body.find((row: { id: string }) => row.id === id);
+    expect(listed).toMatchObject({ health: "HEALTHY", health_summary: "Confirm which assignments match your tasks." });
+    expect(listed.health_diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ code: "PROVIDER_TASK_MAPPING_REQUIRED", optional: true })]));
     const pending = (await ada.send("get", `/api/sources/${id}/assignments?pending=1`)).body;
     expect(pending).toEqual([expect.objectContaining({ assignment_id: "101", candidates: [expect.objectContaining({ id: task.id })] })]);
     // The two other assignments had no look-alike and became their own tasks.
@@ -488,7 +493,9 @@ describe("gradescope", () => {
 
     expect((await ada.send("post", `/api/sources/${id}/task-mappings`, { body: { provider_course_id: "10", assignment_id: "101", task_id: task.id } })).body).toEqual({ confirmed: true });
     const second = (await ada.send("post", `/api/sources/${id}/sync`)).body;
-    expect(second.errors).toEqual([expect.objectContaining({ code: "unidentified_rows" })]);
+    expect(second).toMatchObject({ errors: [], notices: [expect.objectContaining({ code: "unidentified_rows" })] });
+    const after = (await ada.send("get", "/api/sources")).body.find((row: { id: string }) => row.id === id);
+    expect(after).toMatchObject({ health: "HEALTHY", health_summary: null });
     const facts = (await ada.send("get", `/api/tasks/${task.id}/provider-facts`)).body;
     expect(facts.provider_facts.map((row: { provider: string }) => row.provider)).toEqual(["canvas", "gradescope"]);
     expect(facts.provider_facts[1]).toMatchObject({ due_at: "2026-09-24T23:59:00-05:00", late_due_at: "2026-10-01T23:59:00-05:00" });
