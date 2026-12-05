@@ -7,6 +7,45 @@ import type { Evidence } from "./tools.js";
 export const HISTORY_MESSAGES = 20;
 /** Messages a conversation shows when it is opened again. */
 const SHOWN_MESSAGES = 200;
+/** Conversations listed in the chat history. */
+export const LISTED_CONVERSATIONS = 50;
+const TITLE_CHARS = 80;
+
+/** A conversation's title: its first question on one line, cut short. */
+export function conversationTitle(firstQuestion: string | null | undefined): string {
+  const line = (firstQuestion ?? "").replace(/\s+/g, " ").trim();
+  if (!line) return "New chat";
+  return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS - 1).trimEnd()}…` : line;
+}
+
+/** The user's past conversations, most recently active first; ones never asked anything are left out. */
+export async function listConversations(db: Db, userId: string) {
+  const rows = await db.aiConversation.findMany({
+    where: { userId, messages: { some: { role: "user" } } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: LISTED_CONVERSATIONS,
+    select: {
+      id: true,
+      createdAt: true,
+      updatedAt: true,
+      messages: { where: { role: "user", kind: "message" }, orderBy: { id: "asc" }, take: 1, select: { content: true } },
+      _count: { select: { messages: true } },
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    title: conversationTitle(row.messages[0]?.content),
+    message_count: row._count.messages,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
+  }));
+}
+
+/** Deletes one of the user's conversations with its messages and proposals; false when it isn't theirs. */
+export async function deleteConversation(db: Db, userId: string, id: string): Promise<boolean> {
+  const { count } = await db.aiConversation.deleteMany({ where: { id, userId } });
+  return count > 0;
+}
 
 export type MessageKind = "message" | "confirmation" | "mutation_result";
 

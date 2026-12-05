@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## v0.9.0 — AI Chat history and Community / AI 对话历史与交流页
+
+Changes made in response to the CS 409 Heuristic Evaluation. / 根据 CS 409 Heuristic Evaluation（启发式评估）结果所做的改动。
+
+### English
+
+- AI Chat history: a History button in the AI Chat drawer lists your past conversations, newest first, titled by their first question. Open one to continue it or delete it (with a confirmation); New chat no longer makes earlier conversations unreachable.
+- Community: a new Community page groups you automatically with the other students who have the same Canvas course (matched by the course code and term Canvas gives your synced courses). Courses you added yourself, hidden courses and the preview account are never matched. Each group has a member list and a group chat; choose Message next to a classmate for a private conversation. Unread messages show on the Community link, threads refresh every few seconds while open, you can delete your own group messages, and Leave course groups hides you from every group and from new messages.
+
+### 中文
+
+- AI 对话历史：AI Chat 抽屉里新增 History 按钮，按时间倒序列出过去的对话，标题取第一个问题；可以打开继续聊，或确认后删除。点 New chat 后旧对话不再找不到。
+- 交流页：新增 Community 页面，按同步到的 Canvas 课程代码和学期，自动把上同一门课的同学分到一个群组。自己添加的课程、已隐藏的课程和预览账号都不参与匹配。每个群组有成员列表和群聊，点同学旁边的 Message 可以私聊。未读消息显示在 Community 入口上，打开的对话每几秒刷新一次；可以删除自己发的群消息；点 Leave course groups 会从所有群组中隐藏自己，也不再接收新消息。
+
 ## v0.8.3 — Gradescope no longer stuck on Degraded / Gradescope 不再一直显示 Degraded
 
 ### English

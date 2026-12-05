@@ -54,6 +54,13 @@ model User {
   aiConnection          AiConnection?
   aiConversations       AiConversation[]
   aiConfirmations       AiConfirmation[]
+  // Community: course groups matched from synced Canvas courses, and direct messages.
+  /// Set when the student leaves the course groups; they are then not listed or matched.
+  communityHidden       Boolean                     @default(false) @map("community_hidden")
+  communityMessages     CommunityMessage[]
+  communityReads        CommunityRead[]
+  directSent            DirectMessage[]             @relation("DirectSent")
+  directReceived        DirectMessage[]             @relation("DirectReceived")
   aiSummaries           TaskAiSummary[]
   aiEstimates           TaskAiEstimate[]
   sources               SourceConnection[]
@@ -1132,4 +1139,45 @@ model ProviderAssignment {
   @@unique([sourceId, providerCourseId, providerAssignmentId])
   @@index([userId, taskId])
   @@map("provider_assignments")
+}
+
+/// A message in a course group. The group key is an md5 of the Canvas course code and term
+/// (community/groups.ts), so students of the same course share it; no course row is referenced.
+model CommunityMessage {
+  id        Int      @id @default(autoincrement())
+  groupKey  String   @map("group_key")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([groupKey, id])
+  @@map("community_messages")
+}
+
+/// The newest group message a student has seen, for unread counts.
+model CommunityRead {
+  userId     String @map("user_id") @db.Uuid
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupKey   String @map("group_key")
+  lastReadId Int    @map("last_read_id")
+
+  @@id([userId, groupKey])
+  @@map("community_reads")
+}
+
+/// A private message between two students.
+model DirectMessage {
+  id          Int       @id @default(autoincrement())
+  senderId    String    @map("sender_id") @db.Uuid
+  sender      User      @relation("DirectSent", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String    @map("recipient_id") @db.Uuid
+  recipient   User      @relation("DirectReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+  body        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt      DateTime? @map("read_at") @db.Timestamptz(3)
+
+  @@index([senderId, recipientId, id])
+  @@index([recipientId, readAt])
+  @@map("direct_messages")
 }

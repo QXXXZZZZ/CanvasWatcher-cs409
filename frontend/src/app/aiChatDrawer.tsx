@@ -1,11 +1,14 @@
 // The AI Chat drawer. The conversation is kept on the server; this browser remembers only its id
-// (localStorage, per account), so it comes back after a reload or on another tab. Changes the model
-// proposes show as confirmation cards and happen only when the student confirms them.
+// (localStorage, per account), so it comes back after a reload or on another tab. History lists past
+// conversations to reopen or delete. Changes the model proposes show as confirmation cards and happen
+// only when the student confirms them.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import {
   useConversation,
+  useConversationList,
+  useDeleteConversation,
   useResolveConfirmation,
   useSendChat,
   type Confirmation,
@@ -14,7 +17,9 @@ import {
 } from "./aiApi";
 import { apiHref, isApiError } from "./api";
 import { ChatMarkdown } from "./chatMarkdown";
-import { CloseIcon } from "./icons";
+import { CloseIcon, TrashIcon } from "./icons";
+import { plural } from "./format";
+import { shortTime } from "./messageTime";
 import { useMe } from "./queries";
 import { Alert, Badge, Spinner } from "./ui";
 
@@ -159,6 +164,68 @@ function MessageView({ message, onNavigate, onResolved }: { message: StoredMessa
   );
 }
 
+/** Past conversations: open one to continue it, or delete it. */
+function ChatHistory({ currentId, onOpen, onDeleted }: { currentId: string | null; onOpen: (id: string) => void; onDeleted: (id: string) => void }) {
+  const list = useConversationList(true);
+  const remove = useDeleteConversation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const drop = (id: string, title: string) => {
+    if (!window.confirm(`Delete "${title}"? This can't be undone.`)) return;
+    remove.mutate(id, { onSuccess: () => onDeleted(id) });
+  };
+  return (
+    <section className="ai-history" aria-labelledby="ai-history-title">
+      <h3 id="ai-history-title" ref={heading} tabIndex={-1}>
+        Chat history
+      </h3>
+      {list.isPending ? <Spinner size={16} label="Loading your chats" /> : null}
+      {list.isError ? (
+        <Alert
+          action={
+            <button type="button" className="button small secondary" onClick={() => list.refetch()}>
+              Retry
+            </button>
+          }
+        >
+          {list.error.message}
+        </Alert>
+      ) : null}
+      {list.data?.length === 0 ? <p className="muted">No past chats yet. Your conversations are kept here after you start a new one.</p> : null}
+      {remove.isError ? <p className="field-error">{remove.error.message}</p> : null}
+      {list.data?.length ? (
+        <ul className="ai-history-list">
+          {list.data.map((row) => (
+            <li key={row.id} className="ai-history-row">
+              <button
+                type="button"
+                className="ai-history-open"
+                aria-current={row.id === currentId ? "true" : undefined}
+                onClick={() => onOpen(row.id)}
+              >
+                <span className="ai-history-title">{row.title}</span>
+                <span className="ai-history-meta muted">
+                  {shortTime(row.updated_at)} · {plural(row.message_count, "message")}
+                  {row.id === currentId ? " · Open now" : ""}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="icon-button ai-history-delete"
+                aria-label={`Delete chat: ${row.title}`}
+                disabled={remove.isPending && remove.variables === row.id}
+                onClick={() => drop(row.id, row.title)}
+              >
+                <TrashIcon size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const me = useMe();
   const userId = me.data?.id;
@@ -173,6 +240,7 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
   /** The message being sent, shown until the stored conversation includes it. */
   const [pending, setPending] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => setConversationId(loadConversationId(userId)), [userId]);
 
@@ -217,6 +285,7 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
     if (!content || chat.isPending) return;
     setPending(content);
     setDraft("");
+    setShowHistory(false);
     ask(content);
   };
 
@@ -237,6 +306,18 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
     setPending(null);
     saveConversationId(userId, null);
     setConversationId(null);
+    setShowHistory(false);
+    input.current?.focus();
+  };
+
+  const openPast = (id: string) => {
+    if (id !== conversationId) {
+      chat.reset();
+      setPending(null);
+      saveConversationId(userId, id);
+      setConversationId(id);
+    }
+    setShowHistory(false);
     input.current?.focus();
   };
 
@@ -258,7 +339,16 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
       <div className="ai-drawer-inner">
         <header className="ai-header">
           <h2 id="ai-chat-title">AI Chat</h2>
-          <button type="button" className="button small ghost" onClick={restart} disabled={empty && !chat.isError}>
+          <button
+            type="button"
+            className="button small ghost"
+            aria-pressed={showHistory}
+            disabled={chat.isPending}
+            onClick={() => setShowHistory((value) => !value)}
+          >
+            {showHistory ? "Back to chat" : "History"}
+          </button>
+          <button type="button" className="button small ghost" onClick={restart} disabled={empty && !chat.isError && !showHistory}>
             New chat
           </button>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close AI Chat">
@@ -266,6 +356,11 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
           </button>
         </header>
 
+        {showHistory ? (
+          <div className="ai-messages">
+            <ChatHistory currentId={conversationId} onOpen={openPast} onDeleted={(id) => (id === conversationId ? restart() : undefined)} />
+          </div>
+        ) : (
         <div className="ai-messages" ref={list} aria-live="polite">
           {conversation.isFetching && messages.length === 0 && conversationId ? <Spinner size={16} label="Loading the conversation" /> : null}
           {empty && !conversation.isFetching ? (
@@ -311,6 +406,7 @@ export default function AiChatDrawer({ open, onClose }: { open: boolean; onClose
             </Alert>
           ) : null}
         </div>
+        )}
 
         <form className="ai-compose" onSubmit={submit}>
           <label htmlFor="ai-chat-input" className="visually-hidden">

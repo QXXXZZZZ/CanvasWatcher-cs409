@@ -2,6 +2,7 @@ import { Outlet, ScrollRestoration, createBrowserRouter } from "react-router";
 import { PUBLIC_BASE_PATH } from "../publicPath";
 import { SignInPage, SignUpPage } from "./pages/auth";
 import { ChangesPage } from "./pages/changes";
+import { CommunityPage } from "./pages/community";
 import { CourseDetailPage, CoursesPage } from "./pages/courses";
 import { FilesPage } from "./pages/files";
 import { CalendarPage } from "./pages/calendar";
@@ -41,6 +42,7 @@ export const routes = [
               { path: "courses/:courseId", element: <CourseDetailPage /> },
               { path: "changes", element: <ChangesPage /> },
               { path: "files", element: <FilesPage /> },
+              { path: "community", element: <CommunityPage /> },
               { path: "settings", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],

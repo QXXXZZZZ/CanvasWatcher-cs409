@@ -87,6 +87,15 @@ export interface Conversation {
   messages: StoredMessage[];
 }
 
+/** A row of the chat history. */
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ConfirmResult {
   conversation_id: string;
   confirmation: Confirmation;
@@ -164,10 +173,36 @@ export function useConversation(id: string | null) {
   });
 }
 
+const historyKey = ["ai-conversations"] as const;
+
+/** The student's past conversations, newest first; loaded when the history is opened. */
+export function useConversationList(enabled: boolean) {
+  return useQuery({
+    queryKey: historyKey,
+    queryFn: async () => (await request<{ conversations: ConversationSummary[] }>("/api/ai/chat/conversations")).conversations,
+    enabled,
+  });
+}
+
+/** Deletes a past conversation and its messages. */
+export function useDeleteConversation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => request<void>(`/api/ai/chat/conversations/${id}`, { method: "DELETE" }),
+    onSuccess: (_result, id) => {
+      client.removeQueries({ queryKey: ["ai-conversation", id] });
+      return client.invalidateQueries({ queryKey: historyKey });
+    },
+  });
+}
+
 export function useSendChat() {
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (body: { conversation_id: string | null; message: string; page: { path: string; course_id: number | null } }) =>
       request<ChatTurn>("/api/ai/chat", { method: "POST", body }),
+    // A new or continued conversation moves to the top of the history.
+    onSuccess: () => client.invalidateQueries({ queryKey: historyKey }),
   });
 }
 

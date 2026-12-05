@@ -179,6 +179,46 @@ describe("AI Chat", () => {
     const res = await ada.send("post", "/api/ai/chat", { body: { message: "   " } });
     expect(res.status).toBe(422);
   });
+
+  it("lists past conversations to reopen, and deletes them with their messages", async () => {
+    const ai = new ScriptedAi([
+      () => ({ role: "assistant", content: "First answer." }),
+      () => ({ role: "assistant", content: "Second answer." }),
+      () => ({ role: "assistant", content: "Third answer." }),
+    ]);
+    const { app } = appWith(ai);
+    const ada = await adaOn(app);
+    expect((await ada.send("get", "/api/ai/chat/conversations")).body).toEqual({ conversations: [] });
+
+    const long = `What is due
+  this week ${"and next ".repeat(12)}`;
+    const first = await ada.send("post", "/api/ai/chat", { body: { message: long } });
+    const second = await ada.send("post", "/api/ai/chat", { body: { message: "Grades?" } });
+    await ada.send("post", "/api/ai/chat", { body: { conversation_id: first.body.conversation_id, message: "And after that?" } });
+
+    const list = await ada.send("get", "/api/ai/chat/conversations");
+    expect(list.status).toBe(200);
+    // The one just continued comes first; titles are the first question on one line, cut to 80 characters.
+    expect(list.body.conversations.map((row: { id: string }) => row.id)).toEqual([first.body.conversation_id, second.body.conversation_id]);
+    const [top, next] = list.body.conversations;
+    expect(top).toMatchObject({ message_count: 4 });
+    expect(top.title).toHaveLength(80);
+    expect(top.title).toMatch(/^What is due this week and next .*…$/);
+    expect(next).toMatchObject({ title: "Grades?", message_count: 2 });
+
+    // Someone else cannot see or delete them.
+    const bob = new Browser(app);
+    await bob.send("post", "/api/users", { body: { username: "bob", email: "bob@example.com", password: "test-password-123" } });
+    expect((await bob.send("get", "/api/ai/chat/conversations")).body.conversations).toEqual([]);
+    expect((await bob.send("delete", `/api/ai/chat/conversations/${first.body.conversation_id}`)).status).toBe(404);
+
+    expect((await ada.send("delete", `/api/ai/chat/conversations/${first.body.conversation_id}`)).status).toBe(204);
+    expect((await ada.send("delete", `/api/ai/chat/conversations/${first.body.conversation_id}`)).status).toBe(404);
+    expect((await ada.send("delete", "/api/ai/chat/conversations/not-a-uuid")).status).toBe(404);
+    expect((await ada.send("get", `/api/ai/chat/conversations/${first.body.conversation_id}`)).status).toBe(404);
+    expect(await db.aiChatMessage.count({ where: { conversationId: first.body.conversation_id } })).toBe(0);
+    expect((await ada.send("get", "/api/ai/chat/conversations")).body.conversations).toHaveLength(1);
+  });
 });
 
 describe("OpenAI-compatible provider", () => {

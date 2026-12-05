@@ -17,6 +17,7 @@ import { taskFactsRouter, websiteSourcesRouter } from "./routes/websites.js";
 import { changesRouter } from "./routes/changes.js";
 import { coursesRouter } from "./routes/courses.js";
 import { aiRouter } from "./routes/ai.js";
+import { communityRouter } from "./routes/community.js";
 import { aiSettingsRouter } from "./routes/aiSettings.js";
 import { aiTasksRouter } from "./routes/aiTasks.js";
 import { previewRouter } from "./routes/preview.js";
@@ -108,6 +109,7 @@ export function createApp({ config, db, logger, services }: AppDependencies): Ex
   });
   app.use("/api/settings", requireUser, settingsRouter(db));
   app.use("/api/ai", requireUser, aiRouter(db, services));
+  app.use("/api/community", requireUser, communityRouter(db));
   app.use("/api", notFound);
   app.use(errorHandler(logger));
   return app;

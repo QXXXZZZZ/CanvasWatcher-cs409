@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { isApiError } from "./api";
 import { AiChat } from "./aiChat";
+import { unreadTotal, useCommunity } from "./communityApi";
 import { NotificationBanners } from "./important";
 import { PREVIEW_UNAVAILABLE, PreviewBanner, UnavailableButton } from "./preview";
 import { syncOutcome, timeAgo, type SyncOutcome } from "./format";
-import { AlertIcon, BellIcon, BookIcon, CalendarIcon, CheckIcon, FolderIcon, GearIcon, LogoMark, SunIcon, SyncIcon } from "./icons";
+import { AlertIcon, BellIcon, BookIcon, CalendarIcon, CheckIcon, FolderIcon, GearIcon, LogoMark, PeopleIcon, SunIcon, SyncIcon } from "./icons";
 import { useConnection, useIsPreview, useMe, useSync, useUnreadCount } from "./queries";
 import { SourcesButton, SourcesList } from "./sources/sidebar";
 import { TaskEditorProvider } from "./tasks";
@@ -80,10 +81,11 @@ const NAV = [
   { to: "/courses", label: "Courses", icon: BookIcon, end: false },
   { to: "/changes", label: "Changes", icon: BellIcon, end: false },
   { to: "/files", label: "Files", icon: FolderIcon, end: false },
+  { to: "/community", label: "Community", icon: PeopleIcon, end: false },
   { to: "/settings", label: "Settings", icon: GearIcon, end: false },
 ];
 
-/** Phones get five tabs; Settings moves to the top bar. */
+/** Phones get a tab for each page but Settings, which moves to the top bar. */
 const TABS = NAV.filter((item) => item.to !== "/settings");
 
 const TOAST_TONE = { success: "success", warning: "info", danger: "error" } as const;
@@ -215,6 +217,8 @@ export function AppShell() {
   const me = useMe();
   const connection = useConnection();
   const unread = useUnreadCount(Boolean(connection.data));
+  // New community messages show on the Community link; checked once a minute.
+  const community = useCommunity(60_000);
   const location = useLocation();
   useFocusHeading(location.pathname);
 
@@ -223,6 +227,7 @@ export function AppShell() {
   if (connection.isError) return <LoadError message={connection.error.message} retry={() => void connection.refetch()} />;
 
   const unreadCount = unread.data?.count;
+  const communityUnread = unreadTotal(community.data);
   const rejected = connection.data.status === "token_rejected";
 
   return (
@@ -244,6 +249,7 @@ export function AppShell() {
                     <NavIcon />
                     <span>{label}</span>
                     {to === "/changes" ? <NavBadge count={unreadCount} /> : null}
+                    {to === "/community" ? <NavBadge count={communityUnread} /> : null}
                   </NavLink>
                 </li>
               ))}
@@ -313,9 +319,11 @@ export function AppShell() {
                   <span className="tabbar-icon">
                     <NavIcon size={22} />
                     {to === "/changes" && unreadCount ? <span className="tabbar-dot" aria-hidden="true" /> : null}
+                    {to === "/community" && communityUnread ? <span className="tabbar-dot" aria-hidden="true" /> : null}
                   </span>
                   <span>{label}</span>
                   {to === "/changes" && unreadCount ? <span className="visually-hidden">, {unreadCount} unread</span> : null}
+                  {to === "/community" && communityUnread ? <span className="visually-hidden">, {communityUnread} unread</span> : null}
                 </NavLink>
               </li>
             ))}

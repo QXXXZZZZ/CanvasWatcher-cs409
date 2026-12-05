@@ -1,7 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import { chatTurn } from "../ai/chat.js";
-import { historyFor, openConversation, presentConfirmation, presentConversation, saveMessage } from "../ai/conversations.js";
+import {
+  deleteConversation,
+  historyFor,
+  listConversations,
+  openConversation,
+  presentConfirmation,
+  presentConversation,
+  saveMessage,
+} from "../ai/conversations.js";
 import { AiError } from "../ai/provider.js";
 import { aiProviderFor } from "../ai/resolve.js";
 import { CONFIRMATION_TTL_MS, applyWrite, problemText } from "../ai/writeTools.js";
@@ -125,6 +133,19 @@ export function aiRouter(db: Db, services: Services): Router {
       });
     }
     res.json({ conversation_id: conversationId, message: result.message, tool_results: evidence, confirmation, tools_used: result.tools_used });
+  });
+
+  /** Chat history: the student's past conversations, to reopen or delete. */
+  router.get("/chat/conversations", async (_req, res) => {
+    const { user } = currentAuth(res.locals);
+    res.json({ conversations: await listConversations(db, user.id) });
+  });
+
+  router.delete("/chat/conversations/:id", async (req, res) => {
+    const { user } = currentAuth(res.locals);
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success || !(await deleteConversation(db, user.id, id.data))) throw conversationNotFound();
+    res.status(204).end();
   });
 
   router.get("/chat/conversations/:id", async (req, res) => {
