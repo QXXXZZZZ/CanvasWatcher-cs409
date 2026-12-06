@@ -156,6 +156,16 @@ CanvasWatcher-cs409/
 
 3 人团队：PM/UX 兼前端，后端兼 DevOps，数据与集成兼 QA。
 
+**实际分工（3 人）：**
+
+| 成员 | 分工 |
+| --- | --- |
+| Lang Qin (langq3) | 代码开发：前端、后端、数据库与部署 |
+| Hriday Kharpude (hridayk2) | Part A 初步提案、Part B 幻灯片制作；功能测试与需求评估 |
+| Nicholas Yepez (nayepez2) | Part B 展示与最终演示视频；功能测试与需求评估 |
+
+启发式评估的结果和据此做的修订见 [`heuristic-evaluation.md`](heuristic-evaluation.md)。
+
 ## 9. 里程碑（按 6 周估算，按实际截止日期调整）
 
 | 周 | 后端 | 前端 / UX |

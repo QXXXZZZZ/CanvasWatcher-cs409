@@ -6,6 +6,18 @@ CanvasWatcher collects deadlines, tasks, files and meaningful changes from Canva
 
 From **v0.8.0** this codebase is the official version. It covers everything the earlier Python app ([`legacy/`](legacy/README.md), kept only for reference) did, rebuilt for many accounts on one server.
 
+## CS 409 final project
+
+- **Live app:** <https://qxxxzzzz.com/cs409>. Choose **Preview** on the sign-in page to look around with a copy of a real student's courses, with personal details removed. No account or Canvas access is needed. **Feature tour** in the preview banner lists every part of the app with something to try.
+- **Design decisions and heuristic evaluation:** [docs/cs409/heuristic-evaluation.md](docs/cs409/heuristic-evaluation.md), covering the findings, what we changed and why.
+- **Stack:** React frontend, REST API on Node.js (Express, TypeScript), PostgreSQL with Prisma, and username and password accounts with server-side sessions.
+
+| Member | Role |
+| --- | --- |
+| Lang Qin (langq3) | Development: frontend, backend, database and deployment |
+| Hriday Kharpude (hridayk2) | Part A proposal and Part B slides; functional testing and requirements review |
+| Nicholas Yepez (nayepez2) | Part B presentation and the final demo video; functional testing and requirements review |
+
 | Desktop, light | Phone, dark |
 | --- | --- |
 | ![Today on a 1440 px screen: the day's plan with free study time, schedule and AI-reviewed changes](docs/screenshots/today-desktop.png) | ![Today on a phone](docs/screenshots/today-phone.png) |

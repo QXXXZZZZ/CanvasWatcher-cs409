@@ -6,6 +6,18 @@ CanvasWatcher 从 Canvas、课程网站和 Gradescope 汇集截止日期、任�
 
 从 **v0.8.0** 起，本代码库即为正式版。它覆盖了早期 Python 版本（[`legacy/`](legacy/README.md)，仅作参考保留）的全部功能，并改造为一台服务器上的多账号应用。
 
+## CS 409 期末项目
+
+- **线上地址：**<https://qxxxzzzz.com/cs409>。在登录页点 **Preview**，就能用一份去除了个人信息的真实学生课程数据体验全部功能，不需要账号或 Canvas。预览横幅上的 **Feature tour** 列出了每个功能和建议试的操作。
+- **设计决策与启发式评估：**见 [docs/cs409/heuristic-evaluation.md](docs/cs409/heuristic-evaluation.md)，包括评估发现、改了什么以及原因。
+- **技术栈：**React 前端；Node.js（Express、TypeScript）REST API；PostgreSQL + Prisma；用户名密码账号，服务端 session。
+
+| 成员 | 分工 |
+| --- | --- |
+| Lang Qin (langq3) | 代码开发：前端、后端、数据库与部署 |
+| Hriday Kharpude (hridayk2) | Part A 初步提案、Part B 幻灯片制作；功能测试与需求评估 |
+| Nicholas Yepez (nayepez2) | Part B 展示与最终演示视频；功能测试与需求评估 |
+
 | 桌面，浅色 | 手机，深色 |
 | --- | --- |
 | ![1440 px 屏幕上的 Today：当天计划、空闲学习时间、日程和 AI 审核过的变更](docs/screenshots/today-desktop.png) | ![手机上的 Today](docs/screenshots/today-phone.png) |
