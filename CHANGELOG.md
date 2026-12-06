@@ -1,5 +1,21 @@
 # Changelog / 更新记录
 
+## v0.9.1 — preview feature tour and Community demo / 预览功能导览与交流页演示
+
+Changes made in response to the CS 409 Heuristic Evaluation. / 根据 CS 409 Heuristic Evaluation（启发式评估）结果所做的改动。
+
+### English
+
+- Preview: a Feature tour page, opened from the preview banner, lists every part of the app (Today, Calendar, Courses, Changes, Files, Community, AI Chat and Settings) with what it does, something to try and a button to open it, and says what the preview can't do.
+- Preview: Community now works in the preview as a demo. The preview's own Canvas courses become groups of made-up classmates with a few messages already there; what you send stays in this browser, and a classmate shows as typing and answers a few seconds later. Private messages, deleting your own messages and leaving or joining the groups work too, and Reset starts the demo over. The preview still never joins real course groups.
+- Community: long course names and message previews in the group list are cut short instead of running under the open conversation.
+
+### 中文
+
+- 预览：新增 Feature tour 页面，可从预览横幅进入。页面列出应用的所有部分（Today、Calendar、Courses、Changes、Files、Community、AI Chat 和 Settings），写明各自的作用、可以试的操作和入口按钮，并标出预览里不能用的部分。
+- 预览：Community 现在可以在预览里演示。预览账号自己的 Canvas 课程会变成群组，里面是虚构的同学和几条已有消息；你发的消息只保存在这个浏览器里，同学会先显示正在输入，几秒后回复。私聊、删除自己的消息、退出和重新加入群组都能用，Reset 会让演示从头开始。预览账号仍然不会加入真实的课程群组。
+- 交流页：群组列表里过长的课程名和消息预览会被截断，不再压到右侧打开的对话下面。
+
 ## v0.9.0 — AI Chat history and Community / AI 对话历史与交流页
 
 Changes made in response to the CS 409 Heuristic Evaluation. / 根据 CS 409 Heuristic Evaluation（启发式评估）结果所做的改动。

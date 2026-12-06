@@ -75,3 +75,109 @@ test("the Community page explains matching, lets students leave, and confirms de
   assert.match(page, /params\.get\("group"\)/);
   assert.match(page, /params\.get\("dm"\)/);
 });
+
+const demoModule = await import(moduleUrl(read("app/previewCommunity.ts")));
+const tour = read("app/pages/tour.tsx");
+const groupsSeed = [
+  { key: "a".repeat(32), course_code: "CS 409", name: "Software Engineering", term: "Fall 2026" },
+  { key: "b".repeat(32), course_code: "MATH 241", name: "Calculus III", term: "Fall 2026" },
+  { key: "c".repeat(32), course_code: "STAT 400", name: "Statistics", term: "Fall 2026" },
+];
+
+/** A demo on a manual clock: `run()` fires everything scheduled so far. */
+function manualDemo() {
+  const state = demoModule.seedDemo(groupsSeed, Date.UTC(2026, 11, 5, 15));
+  let pending = [];
+  let changes = 0;
+  const demo = demoModule.createDemoCommunity(state, {
+    schedule: (callback) => pending.push(callback),
+    now: () => Date.UTC(2026, 11, 5, 15, 30),
+    onChange: () => (changes += 1),
+  });
+  const run = () => {
+    const due = pending;
+    pending = [];
+    due.forEach((callback) => callback());
+  };
+  return { demo, state, run, changes: () => changes };
+}
+
+test("the preview's Community demo groups its courses with made-up classmates and unread messages", () => {
+  const { demo } = manualDemo();
+  const overview = demo.overview();
+  assert.equal(overview.demo, true);
+  assert.equal(overview.available, true);
+  assert.deepEqual(overview.groups.map((g) => [g.course_code, g.member_count, g.unread]), [
+    ["CS 409", 5, 2],
+    ["MATH 241", 5, 1],
+    ["STAT 400", 5, 0],
+  ]);
+  assert.equal(overview.direct.length, 1);
+  assert.equal(overview.direct[0].unread, 1);
+  // Opening a thread marks it read, as on the server.
+  const thread = demo.thread({ kind: "group", key: groupsSeed[0].key });
+  assert.equal(thread.members.filter((m) => m.me).length, 1);
+  assert.equal(demo.overview().groups[0].unread, 0);
+  assert.equal(demo.thread({ kind: "group", key: "f".repeat(32) }), null);
+});
+
+test("a demo classmate types and then answers what the visitor sends", () => {
+  const { demo, run } = manualDemo();
+  const ref = { kind: "group", key: groupsSeed[1].key };
+  const sent = demo.send(ref, "  Anyone want to review together?  ");
+  assert.equal(sent.body, "Anyone want to review together?");
+  assert.equal(sent.mine, true);
+  run();
+  assert.match(demo.thread(ref).typing, /^[a-z_.]+$/);
+  run();
+  const after = demo.thread(ref);
+  assert.equal(after.typing, null);
+  assert.equal(after.messages.at(-1).mine, false);
+  assert.equal(after.messages.at(-2).body, "Anyone want to review together?");
+  // A reply that arrives while another thread is open counts as unread.
+  demo.send(ref, "Thanks!");
+  run();
+  run();
+  assert.equal(demo.overview().groups[1].unread, 1);
+});
+
+test("the demo lets the visitor message a classmate, delete their own posts, and leave the groups", () => {
+  const { demo, run } = manualDemo();
+  const group = demo.thread({ kind: "group", key: groupsSeed[2].key });
+  const classmate = group.members.find((m) => !m.me);
+  const dm = { kind: "direct", userId: classmate.id };
+  assert.deepEqual(demo.thread(dm).messages, []);
+  demo.send(dm, "Hi!");
+  run();
+  run();
+  assert.equal(demo.thread(dm).messages.length, 2);
+  assert.equal(demo.overview().direct[0].user.id, classmate.id);
+  assert.equal(demo.thread({ kind: "direct", userId: "11111111-1111-4111-8111-111111111111" }), null);
+
+  const mine = demo.send({ kind: "group", key: groupsSeed[2].key }, "oops");
+  assert.equal(demo.remove(groupsSeed[2].key, group.messages[0].id), false);
+  assert.equal(demo.remove(groupsSeed[2].key, mine.id), true);
+
+  demo.setVisible(false);
+  assert.deepEqual(demo.overview().groups, []);
+  assert.equal(demo.thread(dm).can_send, false);
+  assert.equal(demo.send(dm, "still there?"), null);
+});
+
+test("preview accounts use the demo, never the real groups, and reset starts it over", () => {
+  assert.match(api, /previewId \? \(await demo\(previewId\)\)\.overview\(\) : request<CommunityOverview>\("\/api\/community"\)/);
+  assert.match(api, /onDemoChange\(/);
+  assert.match(page, /title="Example classmates"/);
+  assert.match(page, /is typing…/);
+  assert.match(read("app/queries.ts"), /forgetDemos\(\);/);
+});
+
+test("the feature tour covers every page and AI Chat, and the preview banner links to it", () => {
+  assert.match(router, /path: "tour", element: <TourPage \/>/);
+  for (const to of ["/", "/calendar", "/courses", "/changes", "/files", "/community", "/settings"]) {
+    assert.ok(tour.includes(`{ to: "${to}", label: "Open `), `tour links to ${to}`);
+  }
+  assert.match(tour, /onClick=\{openAiChat\}/);
+  assert.match(read("app/preview.tsx"), /<Link to="\/tour" className="button small primary">/);
+  assert.match(read("app/aiChat.tsx"), /window\.addEventListener\(OPEN_EVENT, open\)/);
+});

@@ -1,6 +1,6 @@
 # CanvasWatcher-cs409 重写方案
 
-本仓库从 [CanvasWatcher](https://github.com/Qinlangnb/CanvasWatcher) `aca5813` 分出，用于 CS409 课程项目。上游仍是个人部署版本（Python 后端，多用户网关）；本 fork 的核心变化是**后端改为 JavaScript（Node.js）**，并按课程要求补齐团队分工、启发式评估与设计重点。
+本仓库从 [CanvasWatcher](https://github.com/QXXXZZZZ/CanvasWatcher) `aca5813` 分出，用于 CS409 课程项目。上游仍是个人部署版本（Python 后端，多用户网关）；本 fork 的核心变化是**后端改为 JavaScript（Node.js）**，并按课程要求补齐团队分工、启发式评估与设计重点。
 
 ## 1. 课程要求对照
 

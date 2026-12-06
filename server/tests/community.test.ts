@@ -39,6 +39,25 @@ async function students() {
 }
 
 describe("Community", () => {
+  it("keeps preview accounts out of real groups and lists the courses their demo groups them into", async () => {
+    const { ada, bob, ids } = await students();
+    await addCourse(ids.ada, { code: "CS 409" });
+    await addCourse(ids.bob, { code: "CS 409" });
+    await addCourse(ids.bob, { code: "CS 225", source: "WEBSITE" });
+    await addCourse(ids.bob, { code: "MATH 241", archived: true });
+    // Bob becomes a preview account: preview accounts are the only ones with an expiry.
+    await db.user.update({ where: { id: ids.bob }, data: { previewExpiresAt: new Date(Date.now() + 60 * 60_000) } });
+
+    const preview = await bob.send("get", "/api/community");
+    expect(preview.status).toBe(200);
+    expect(preview.body).toMatchObject({ available: false, groups: [], direct: [] });
+    expect(preview.body.preview_groups).toEqual([{ key: expect.stringMatching(/^[0-9a-f]{32}$/), course_code: "CS 409", name: "CS 409: Course", term: "Fall 2026" }]);
+    const real = await ada.send("get", "/api/community");
+    expect(real.body.preview_groups).toBeUndefined();
+    expect(real.body.groups[0]).toMatchObject({ course_code: "CS 409", member_count: 1 });
+    expect((await bob.send("post", `/api/community/groups/${real.body.groups[0].key}/messages`, { body: { body: "hi" } })).status).toBe(403);
+  });
+
   it("matches Canvas courses by code and term, never courses a student made", async () => {
     const { ada, bob, cy, ids } = await students();
     await addCourse(ids.ada, { code: "CS 409" });

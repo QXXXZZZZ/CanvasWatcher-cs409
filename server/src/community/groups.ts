@@ -25,24 +25,40 @@ export interface Member {
  * Every course that takes part in matching, with its group key: an md5 of the Canvas course code and
  * term, lower-cased with runs of spaces folded, so the same course matches across students.
  */
-const MATCHED_COURSES = Prisma.sql`
+const MATCHABLE_COURSES = Prisma.sql`
   SELECT c.id, c.user_id, c.course_code, c.name, c.term_name,
          md5(lower(regexp_replace(btrim(c.course_code), '\\s+', ' ', 'g')) || '|' ||
              lower(regexp_replace(btrim(coalesce(c.term_name, '')), '\\s+', ' ', 'g'))) AS key
   FROM courses c
   JOIN users u ON u.id = c.user_id
-  WHERE c.source = 'CANVAS' AND c.archived_at IS NULL AND NOT u.community_hidden AND u.demo_expires_at IS NULL`;
+  WHERE c.source = 'CANVAS' AND c.archived_at IS NULL`;
+const MATCHED_COURSES = Prisma.sql`${MATCHABLE_COURSES} AND NOT u.community_hidden AND u.demo_expires_at IS NULL`;
+
+type GroupRow = { key: string; course_code: string; name: string; term_name: string | null };
+const toGroups = (rows: GroupRow[]): CommunityGroup[] =>
+  rows
+    .map((row) => ({ key: row.key, course_code: row.course_code, name: row.name, term: row.term_name }))
+    .sort((a, b) => a.course_code.localeCompare(b.course_code) || a.key.localeCompare(b.key));
 
 /** The student's groups, one per matched course, in course code order. */
 export async function groupsOf(db: Db, userId: string): Promise<CommunityGroup[]> {
-  const rows = await db.$queryRaw<{ key: string; course_code: string; name: string; term_name: string | null }[]>`
+  return toGroups(await db.$queryRaw<GroupRow[]>`
     WITH matched AS (${MATCHED_COURSES})
     SELECT DISTINCT ON (key) key, course_code, name, term_name FROM matched
     WHERE user_id = ${userId}::uuid
-    ORDER BY key, id`;
-  return rows
-    .map((row) => ({ key: row.key, course_code: row.course_code, name: row.name, term: row.term_name }))
-    .sort((a, b) => a.course_code.localeCompare(b.course_code) || a.key.localeCompare(b.key));
+    ORDER BY key, id`);
+}
+
+/**
+ * The groups a preview account's courses would join, by the same rule, for the Community demo. A preview
+ * never joins a real group, so nobody else is in these.
+ */
+export async function previewGroupsOf(db: Db, userId: string): Promise<CommunityGroup[]> {
+  return toGroups(await db.$queryRaw<GroupRow[]>`
+    WITH matchable AS (${MATCHABLE_COURSES})
+    SELECT DISTINCT ON (key) key, course_code, name, term_name FROM matchable
+    WHERE user_id = ${userId}::uuid
+    ORDER BY key, id`);
 }
 
 /** Members of the given groups, by group key, in username order. */

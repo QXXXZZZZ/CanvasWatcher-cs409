@@ -5685,6 +5685,90 @@ body:has(.tabbar) .toast-region {
 .source-health-note p { margin: 0 0 4px; }
 .source-health-note ul { margin: 0; padding-left: 18px; }
 
+/* Feature tour */
+.tour-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.tour-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tour-card p {
+  margin: 0;
+}
+
+.tour-card-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.tour-card-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.tour-icon {
+  display: inline-grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.tour-try-label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tour-try {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.tour-note {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 0.85rem;
+}
+
+.tour-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.tour-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.tour-off {
+  font-size: 0.85rem;
+}
+
 /* AI Chat history */
 .ai-history h3 {
   margin: 0 0 8px;
@@ -5748,8 +5832,16 @@ body:has(.tabbar) .toast-region {
   align-items: start;
 }
 
+/* Long course names and previews truncate inside the side column instead of running under the thread. */
+.community-layout > *,
+.community-list,
+.community-row > * {
+  min-width: 0;
+}
+
 .community-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -5768,6 +5860,7 @@ body:has(.tabbar) .toast-region {
 
 .community-list ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0 0 8px;
   padding: 0;
@@ -5790,6 +5883,7 @@ body:has(.tabbar) .toast-region {
 
 .community-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   width: 100%;
   padding: 8px 10px;
@@ -5918,6 +6012,12 @@ body:has(.tabbar) .toast-region {
   flex: 1;
   padding: 12px 16px;
   overflow-y: auto;
+}
+
+.community-typing {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
 }
 
 .community-thread-empty {

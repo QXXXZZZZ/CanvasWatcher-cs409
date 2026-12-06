@@ -298,6 +298,7 @@ function Thread({ target, visible, onBack, onMessage }: { target: ThreadRef; vis
       {data.has_more ? <p className="muted community-older">Showing the latest 100 messages.</p> : null}
       <div className="community-scroll" aria-live="polite">
         <MessageList messages={data.messages} groupKey={group ? group.group.key : null} />
+        {data.typing ? <p className="muted community-typing">{data.typing} is typing…</p> : null}
       </div>
       <Composer target={target} label={group ? `Message ${group.group.course_code}` : `Message ${title}`} disabledReason={disabledReason} />
     </section>
@@ -335,6 +336,12 @@ export function CommunityPage() {
   return (
     <div className="page community-page">
       {header}
+      {data.demo ? (
+        <Alert tone="info" title="Example classmates">
+          This preview shows how Community works. Its groups are your preview courses, the classmates and their messages are made up, and
+          what you send stays in this browser. A classmate answers a few seconds after you write.
+        </Alert>
+      ) : null}
       <div className={`community-layout${current ? " has-thread" : ""}`}>
         <aside className="community-side">
           <ThreadList overview={data} current={current} onOpen={open} />

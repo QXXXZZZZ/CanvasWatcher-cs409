@@ -9,6 +9,7 @@ import { CalendarPage } from "./pages/calendar";
 import { NotFoundPage, RouteErrorPage } from "./pages/notFound";
 import { SettingsPage } from "./pages/settings";
 import { TodayPage } from "./pages/today";
+import { TourPage } from "./pages/tour";
 import { WelcomePage } from "./pages/welcome";
 import { AppShell, PublicOnly, RequireAuth } from "./shell";
 
@@ -44,6 +45,7 @@ export const routes = [
               { path: "files", element: <FilesPage /> },
               { path: "community", element: <CommunityPage /> },
               { path: "settings", element: <SettingsPage /> },
+              { path: "tour", element: <TourPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

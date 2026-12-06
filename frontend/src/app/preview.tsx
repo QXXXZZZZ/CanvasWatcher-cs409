@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { formatDateTime, formatShortDate } from "./format";
 import { ExternalIcon, LockIcon } from "./icons";
 import { useMe, usePreviewAvailability, useResetPreview, useSignOut, useStartPreview } from "./queries";
@@ -117,6 +117,9 @@ export function PreviewBanner() {
         title="Preview account"
         action={
           <div className="alert-buttons">
+            <Link to="/tour" className="button small primary">
+              Feature tour
+            </Link>
             <button type="button" className="button small secondary" onClick={() => setDialog("reset")}>
               Reset
             </button>

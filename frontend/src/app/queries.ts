@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { isApiError, request } from "./api";
+import { forgetDemos } from "./previewCommunity";
 import type {
   AiStatus,
   CalendarEvent,
@@ -166,7 +167,11 @@ export function useResetPreview() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => request<void>("/api/preview/reset", { method: "POST" }),
-    onSuccess: () => client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== keys.me[0] }),
+    onSuccess: () => {
+      // The Community demo starts over too.
+      forgetDemos();
+      return client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== keys.me[0] });
+    },
   });
 }
 

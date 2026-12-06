@@ -11,6 +11,7 @@ import {
   groupsOf,
   lastGroupMessages,
   membersOf,
+  previewGroupsOf,
   shareGroup,
 } from "../community/groups.js";
 import type { Db } from "../db.js";
@@ -72,6 +73,8 @@ export function communityRouter(db: Db): Router {
         last_message: last.get(group.key) ?? null,
       })),
       direct,
+      // The courses the Community demo groups a preview account into; it runs in the browser.
+      ...(preview ? { preview_groups: await previewGroupsOf(db, user.id) } : {}),
     });
   });
 
